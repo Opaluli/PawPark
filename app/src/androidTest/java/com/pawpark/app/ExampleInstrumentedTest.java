@@ -1,4 +1,4 @@
-package com.example.pawpark;
+package com.pawpark.app;
 
 import android.content.Context;
 
