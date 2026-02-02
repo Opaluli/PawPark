@@ -10,16 +10,29 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Pawpark">
+        android:theme="@style/Theme.Pawpark"
+        tools:targetApi="31">
+
+        <!-- Login screen starts first -->
         <activity
-            android:name=".MainActivity"
+            android:name=".activities.LoginActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Register screen -->
+        <activity
+            android:name=".activities.RegisterActivity"
+            android:exported="false" />
+
+        <!-- NOTE: If you have a MainActivity, ensure it DOES NOT have the LAUNCHER intent-filter -->
+        <!--
+        <activity android:name=".MainActivity" android:exported="true" />
+        -->
+
     </application>
 
 </manifest>

@@ -7,6 +7,10 @@ android {
     namespace = "com.pawpark.app"
     compileSdk = 36
 
+    buildFeatures {
+        viewBinding = true
+    }
+
     defaultConfig {
         applicationId = "com.pawpark.app"
         minSdk = 26

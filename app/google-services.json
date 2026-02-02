@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "673352107941",
+    "project_id": "pawpark-57386",
+    "storage_bucket": "pawpark-57386.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:673352107941:android:2edd94fb3c2cfad4540a4c",
+        "android_client_info": {
+          "package_name": "com.pawpark.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvig3HLswwPA7GMScIozF4KkgNjbcfYQM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
