@@ -1,16 +1,18 @@
 package com.pawpark.app.models;
 
-/**
- * Model class representing a User.
- * This structure matches the "Users" branch in Firebase Realtime Database.
- */
+import java.util.ArrayList;
+import java.util.List;
+
 public class User {
     public String uid;
     public String userName;
     public String email;
     public String profileImage;
+    // רשימות מאותחלות כדי למנוע NullPointerException
+    public List<String> favoriteParks = new ArrayList<>();
+    public List<String> myAddedParks = new ArrayList<>();
 
-    // Default constructor is required for Firebase's DataSnapshot.getValue(User.class)
+    // קונסטרקטור ריק - חובה עבור Firebase!
     public User() {
     }
 
@@ -18,6 +20,8 @@ public class User {
         this.uid = uid;
         this.userName = userName;
         this.email = email;
-        this.profileImage = ""; // Initialize with empty string
+        this.profileImage = "";
+        this.favoriteParks = new ArrayList<>();
+        this.myAddedParks = new ArrayList<>();
     }
 }

@@ -4,70 +4,71 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.pawpark.app.databinding.ActivityLoginBinding;
 
 public class LoginActivity extends AppCompatActivity {
 
-    // ViewBinding object to access UI elements
     private ActivityLoginBinding binding;
-    // Firebase Auth instance for login operations
     private FirebaseAuth mAuth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Initialize ViewBinding
-        binding = ActivityLoginBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-
-        // Initialize Firebase Auth
-        mAuth = FirebaseAuth.getInstance();
-
-        // Check if user is already logged in
-        if (mAuth.getCurrentUser() != null) {
-            proceedToMain();
+        try {
+            // אתחול ה-Binding - המקור הנפוץ לקריסות אם ה-XML לא תקין
+            binding = ActivityLoginBinding.inflate(getLayoutInflater());
+            setContentView(binding.getRoot());
+        } catch (Exception e) {
+            e.printStackTrace();
+            // במקרה של קריסה ב-UI, נציג הודעה ולא נקריס את האפליקציה
+            Toast.makeText(this, "Error loading Login screen UI", Toast.LENGTH_LONG).show();
+            return;
         }
 
-        // Set login button listener
+        mAuth = FirebaseAuth.getInstance();
+
+        // כפתור התחברות
         binding.btnLogin.setOnClickListener(v -> loginUser());
 
-        // Navigation to RegisterActivity
+        // כפתור מעבר להרשמה
         binding.btnGoToRegister.setOnClickListener(v -> {
-            // Intent is used to switch between activities
             Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(intent);
         });
     }
 
     private void loginUser() {
-        String email = binding.etEmail.getText().toString().trim();
-        String password = binding.etPassword.getText().toString().trim();
-
-        // Check for empty fields
-        if (email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
+        // בדיקה שהשדות לא ריקים
+        if (binding.etEmail.getText() == null || binding.etPassword.getText() == null) {
+            Toast.makeText(this, "Error accessing input fields", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Attempt Firebase Login
+        String email = binding.etEmail.getText().toString().trim();
+        String password = binding.etPassword.getText().toString().trim();
+
+        if (email.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, "נא להזין אימייל וסיסמה", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         mAuth.signInWithEmailAndPassword(email, password)
-                .addOnCompleteListener(task -> {
+                .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
                         proceedToMain();
                     } else {
-                        // Display error if login fails
-                        Toast.makeText(LoginActivity.this, "Login Failed: " + task.getException().getMessage(), Toast.LENGTH_SHORT).show();
+                        String error = task.getException() != null ? task.getException().getMessage() : "Login Failed";
+                        Toast.makeText(LoginActivity.this, "שגיאה: " + error, Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
     private void proceedToMain() {
-        Toast.makeText(this, "Logged in successfully!", Toast.LENGTH_SHORT).show();
-        // Future step: Start MainActivity here
-        // Intent intent = new Intent(this, MainActivity.class);
-        // startActivity(intent);
-        // finish();
+        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+        startActivity(intent);
+        finish();
     }
 }
