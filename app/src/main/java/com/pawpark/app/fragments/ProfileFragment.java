@@ -12,17 +12,17 @@ import androidx.fragment.app.Fragment;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.pawpark.app.activities.LoginActivity;
-import com.pawpark.app.databinding.FragmentSettingsBinding;
+import com.pawpark.app.databinding.FragmentProfileBinding;
 
-public class SettingsFragment extends Fragment {
+public class ProfileFragment extends Fragment {
 
-    private FragmentSettingsBinding binding;
+    private FragmentProfileBinding binding;
     private FirebaseAuth mAuth;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        binding = FragmentSettingsBinding.inflate(inflater, container, false);
+        binding = FragmentProfileBinding.inflate(inflater, container, false);
 
         mAuth = FirebaseAuth.getInstance();
 

@@ -36,7 +36,8 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         // Initialize the map fragment
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager().findFragmentById(R.id.map);
         if (mapFragment != null) {
-//            mapFragment.getMapAsync(this);
+            // Load the map asynchronously
+            mapFragment.getMapAsync(this);
         }
     }
 

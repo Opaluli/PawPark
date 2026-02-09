@@ -9,7 +9,7 @@ import com.pawpark.app.databinding.ActivityMainBinding;
 import com.pawpark.app.fragments.MapFragment;
 import com.pawpark.app.fragments.ParksListFragment;
 import com.pawpark.app.fragments.RemindersFragment;
-import com.pawpark.app.fragments.SettingsFragment;
+import com.pawpark.app.fragments.ProfileFragment;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -40,8 +40,8 @@ public class MainActivity extends AppCompatActivity {
             } else if (id == R.id.nav_reminders) {
                 selectedFragment = new RemindersFragment();
             }
-            else if (id == R.id.nav_settings) {
-                selectedFragment = new SettingsFragment();
+            else if (id == R.id.nav_profile) {
+                selectedFragment = new ProfileFragment();
             }
 
             if (selectedFragment != null) {
