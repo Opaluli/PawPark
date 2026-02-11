@@ -1,6 +1,7 @@
 package com.pawpark.app.adapters;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -12,8 +13,23 @@ import java.util.List;
 public class ParkAdapter extends RecyclerView.Adapter<ParkAdapter.ParkViewHolder> {
 
     private List<Park> parkList = new ArrayList<>();
+    private OnDeleteClickListener deleteListener;
+    private boolean isEditable = false; // Flag to show/hide delete button
 
-    // Method to update data
+    // Interface for click events
+    public interface OnDeleteClickListener {
+        void onDeleteClick(Park park);
+    }
+
+    public void setOnDeleteListener(OnDeleteClickListener listener) {
+        this.deleteListener = listener;
+    }
+
+    // Call this with 'true' when using adapter in ProfileFragment
+    public void setEditable(boolean editable) {
+        this.isEditable = editable;
+    }
+
     public void setParks(List<Park> parks) {
         this.parkList = parks;
         notifyDataSetChanged();
@@ -29,7 +45,15 @@ public class ParkAdapter extends RecyclerView.Adapter<ParkAdapter.ParkViewHolder
     @Override
     public void onBindViewHolder(@NonNull ParkViewHolder holder, int position) {
         Park park = parkList.get(position);
-        holder.bind(park);
+
+        // Show/Hide delete button based on 'isEditable'
+        if (isEditable) {
+            holder.binding.btnDelete.setVisibility(View.VISIBLE);
+        } else {
+            holder.binding.btnDelete.setVisibility(View.GONE);
+        }
+
+        holder.bind(park, deleteListener);
     }
 
     @Override
@@ -38,24 +62,29 @@ public class ParkAdapter extends RecyclerView.Adapter<ParkAdapter.ParkViewHolder
     }
 
     static class ParkViewHolder extends RecyclerView.ViewHolder {
-        private final ItemParkBinding binding;
+        final ItemParkBinding binding;
 
         public ParkViewHolder(ItemParkBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }
 
-        public void bind(Park park) {
+        public void bind(Park park, OnDeleteClickListener listener) {
             binding.tvParkName.setText(park.parkName);
             binding.tvParkAddress.setText(park.address);
 
-            // Build amenities string
-            StringBuilder amenities = new StringBuilder();
-            if (park.hasWater) amenities.append("Water ");
-            if (park.hasShade) amenities.append("• Shade ");
-            if (park.hasFence) amenities.append("• Fenced");
+            // Build amenities text
+            StringBuilder info = new StringBuilder();
+            if(park.hasWater) info.append("Water ");
+            if(park.hasShade) info.append("• Shade ");
+            binding.tvAmenities.setText(info.toString());
 
-            binding.tvAmenities.setText(amenities.toString());
+            // Handle delete click
+            binding.btnDelete.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onDeleteClick(park);
+                }
+            });
         }
     }
 }

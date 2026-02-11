@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="16dp"
@@ -14,8 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Park Image (Left Side) -->
-        <!-- Used a gray background and a standard gallery icon as placeholder -->
+        <!-- Park Image -->
         <ImageView
             android:id="@+id/ivParkImage"
             android:layout_width="110dp"
@@ -25,24 +23,34 @@
             android:background="#EEEEEE"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            android:contentDescription="Park Image" />
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Delete Button (Trash Can) -->
+        <ImageButton
+            android:id="@+id/btnDelete"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@android:drawable/ic_menu_delete"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Delete Park"
+            android:padding="8dp"
+            app:tint="#D32F2F"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Park Name -->
         <TextView
             android:id="@+id/tvParkName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="12dp"
             android:layout_marginTop="12dp"
-            android:layout_marginEnd="12dp"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:layout_marginEnd="8dp"
             android:text="Park Name"
             android:textColor="#212121"
             android:textSize="18sp"
             android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btnDelete"
             app:layout_constraintStart_toEndOf="@id/ivParkImage"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -53,23 +61,21 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginEnd="12dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="123 Street Name, City"
+            android:text="Address"
             android:textColor="#757575"
             android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/tvParkName"
             app:layout_constraintTop_toBottomOf="@id/tvParkName" />
 
-        <!-- Amenities / Status -->
+        <!-- Amenities -->
         <TextView
             android:id="@+id/tvAmenities"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="12dp"
-            android:text="Water • Shade • Fenced"
+            android:text="Amenities..."
             android:textColor="#2E7D32"
             android:textSize="12sp"
             android:textStyle="bold"
