@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F5F5"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Add New Park"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="@color/design_default_color_primary"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Park Name Input -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Park Name"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etParkName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Address Input (Optional/Auto-filled) -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="Address (Optional)"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etParkAddress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPostalAddress" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Facilities"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="8dp"/>
+
+        <!-- Amenities Checkboxes -->
+        <CheckBox
+            android:id="@+id/cbWater"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Drinking Water Available" />
+
+        <CheckBox
+            android:id="@+id/cbShade"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Shaded Area" />
+
+        <CheckBox
+            android:id="@+id/cbFence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fully Fenced" />
+
+        <!-- Save Button -->
+        <Button
+            android:id="@+id/btnSavePark"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="Save Location &amp; Create"
+            android:textSize="16sp"
+            app:cornerRadius="12dp"
+            android:layout_marginTop="32dp"/>
+
+    </LinearLayout>
+</ScrollView>
