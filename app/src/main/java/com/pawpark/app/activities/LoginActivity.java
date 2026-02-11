@@ -51,7 +51,7 @@ public class LoginActivity extends AppCompatActivity {
         String password = binding.etPassword.getText().toString().trim();
 
         if (email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "נא להזין אימייל וסיסמה", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Missing credentials", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -61,7 +61,7 @@ public class LoginActivity extends AppCompatActivity {
                         proceedToMain();
                     } else {
                         String error = task.getException() != null ? task.getException().getMessage() : "Login Failed";
-                        Toast.makeText(LoginActivity.this, "שגיאה: " + error, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(LoginActivity.this, "Error: " + error, Toast.LENGTH_SHORT).show();
                     }
                 });
     }
