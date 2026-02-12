@@ -1,14 +1,18 @@
 package com.pawpark.app.activities;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.os.Bundle;
-import android.util.Log; // Import for debugging
+import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -23,13 +27,32 @@ import com.pawpark.app.models.Park;
 
 public class AddParkActivity extends AppCompatActivity {
 
-    private static final String TAG = "AddParkActivity"; // Tag for logs
+    private static final String TAG = "AddParkActivity";
     private ActivityAddParkBinding binding;
     private FusedLocationProviderClient fusedLocationClient;
     private DatabaseReference mDatabase;
     private FirebaseAuth mAuth;
 
+    // משתנים לשמירת המיקום שנבחר (אם נבחר מהמפה)
+    private Double selectedLat = null;
+    private Double selectedLng = null;
+
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 100;
+
+    // המשגר שמקבל את התוצאה ממסך המפה (PickLocationActivity)
+    private final ActivityResultLauncher<Intent> pickLocationLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    selectedLat = result.getData().getDoubleExtra("latitude", 0);
+                    selectedLng = result.getData().getDoubleExtra("longitude", 0);
+
+                    // עדכון התצוגה למשתמש
+                    binding.tvSelectedLocation.setText("Selected location: " + selectedLat + ", " + selectedLng);
+                    Toast.makeText(this, "Location selected from map!", Toast.LENGTH_SHORT).show();
+                }
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,16 +61,18 @@ public class AddParkActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         mAuth = FirebaseAuth.getInstance();
-
-        // --- CRITICAL FIX: Explicit Database URL ---
-        // If your database is not in us-central1, you MUST provide the URL here.
-        // Copy the URL from the 'Realtime Database' section in Firebase Console.
-        // It looks like: "https://pawpark-XXXXX-default-rtdb.europe-west1.firebasedatabase.app/"
-        // If it still doesn't work, replace getInstance() with getInstance("YOUR_URL_HERE")
-        mDatabase = FirebaseDatabase.getInstance("https://pawpark-57386-default-rtdb.europe-west1.firebasedatabase.app/").getReference();
+        // וודא שאתה משתמש בכתובת הנכונה אם ה-DB שלך לא בארה"ב
+        mDatabase = FirebaseDatabase.getInstance("https://pawpark-57386-default-rtdb.europe-west1.firebasedatabase.app" ).getReference();
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
+        // כפתור פתיחת המפה לבחירת מיקום
+        binding.btnPickLocation.setOnClickListener(v -> {
+            Intent intent = new Intent(this, PickLocationActivity.class);
+            pickLocationLauncher.launch(intent);
+        });
+
+        // כפתור שמירה
         binding.btnSavePark.setOnClickListener(v -> handleSaveButtonClick());
     }
 
@@ -59,14 +84,22 @@ public class AddParkActivity extends AppCompatActivity {
             return;
         }
 
+        // אפשרות 1: המשתמש בחר מיקום מהמפה
+        if (selectedLat != null && selectedLng != null) {
+            Toast.makeText(this, "Saving with selected location...", Toast.LENGTH_SHORT).show();
+            binding.btnSavePark.setEnabled(false);
+            saveParkToFirebase(name, selectedLat, selectedLng);
+            return;
+        }
+
+        // אפשרות 2: שימוש ב-GPS (אם לא נבחר מיקום מהמפה)
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PERMISSION_REQUEST_CODE);
             return;
         }
 
-        Toast.makeText(this, "Saving park...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Acquiring GPS location...", Toast.LENGTH_SHORT).show();
         binding.btnSavePark.setEnabled(false);
-
         getCurrentLocationAndSave(name);
     }
 
@@ -79,27 +112,20 @@ public class AddParkActivity extends AppCompatActivity {
         fusedLocationClient.getLastLocation()
                 .addOnSuccessListener(this, location -> {
                     if (location != null) {
-                        Log.d(TAG, "Location found: " + location.getLatitude() + ", " + location.getLongitude());
-                        saveParkToFirebase(name, location);
+                        saveParkToFirebase(name, location.getLatitude(), location.getLongitude());
                     } else {
-                        Log.e(TAG, "Location is null. Ensure GPS is on.");
                         binding.btnSavePark.setEnabled(true);
-                        Toast.makeText(AddParkActivity.this, "Could not find location. Ensure GPS is on.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(AddParkActivity.this, "GPS Error: Location not found. Try picking from map.", Toast.LENGTH_LONG).show();
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Failed to get location: " + e.getMessage());
                     binding.btnSavePark.setEnabled(true);
                     Toast.makeText(AddParkActivity.this, "Location Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
     }
 
-    private void saveParkToFirebase(String name, Location location) {
-        if (mAuth.getCurrentUser() == null) {
-            Log.e(TAG, "User is not logged in!");
-            Toast.makeText(this, "Error: You are not logged in.", Toast.LENGTH_SHORT).show();
-            return;
-        }
+    private void saveParkToFirebase(String name, double lat, double lng) {
+        if (mAuth.getCurrentUser() == null) return;
 
         String userId = mAuth.getCurrentUser().getUid();
         String parkId = mDatabase.child("AllParks").push().getKey();
@@ -109,8 +135,8 @@ public class AddParkActivity extends AppCompatActivity {
                 parkId,
                 name,
                 address,
-                location.getLatitude(),
-                location.getLongitude()
+                lat,
+                lng
         );
 
         newPark.hasWater = binding.cbWater.isChecked();
@@ -119,29 +145,17 @@ public class AddParkActivity extends AppCompatActivity {
         newPark.creatorId = userId;
         newPark.imageUrl = "";
 
-        Log.d(TAG, "Attempting to save park to DB: " + parkId);
-
-        // Save to "AllParks"
+        // שמירה בשני המקומות (AllParks + UserActivity)
         mDatabase.child("AllParks").child(parkId).setValue(newPark)
                 .addOnSuccessListener(aVoid -> {
-                    Log.d(TAG, "Park saved to AllParks successfully.");
-                    // Now link to user
                     mDatabase.child("UserActivity").child(userId).child("myAddedParks").child(parkId).setValue(true)
                             .addOnSuccessListener(aVoid1 -> {
-                                Log.d(TAG, "Park linked to user successfully.");
                                 Toast.makeText(AddParkActivity.this, "Park Saved Successfully!", Toast.LENGTH_SHORT).show();
                                 hideKeyboard();
-                                finish();
-                            })
-                            .addOnFailureListener(e -> {
-                                Log.e(TAG, "Failed to link park to user: " + e.getMessage());
-                                // Even if linking fails, the park is saved, so we can still finish or show a warning.
-                                Toast.makeText(AddParkActivity.this, "Park saved but user link failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
                                 finish();
                             });
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Failed to save park to AllParks: " + e.getMessage());
                     binding.btnSavePark.setEnabled(true);
                     Toast.makeText(AddParkActivity.this, "Database Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
@@ -149,9 +163,7 @@ public class AddParkActivity extends AppCompatActivity {
 
     private void hideKeyboard() {
         View view = this.getCurrentFocus();
-        if (view == null) {
-            view = binding.getRoot();
-        }
+        if (view == null) view = binding.getRoot();
         if (view != null) {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             imm.hideSoftInputFromWindow(view.getWindowToken(), 0);

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@android:drawable/dialog_holo_light_frame"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- Park Name -->
+    <TextView
+        android:id="@+id/tvInfoName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Park Name"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/black"
+        android:layout_marginBottom="4dp"/>
+
+    <!-- Address -->
+    <TextView
+        android:id="@+id/tvInfoAddress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Park Address"
+        android:textSize="14sp"
+        android:textColor="#757575"
+        android:layout_marginBottom="12dp"/>
+
+    <!-- Amenities Row -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- Water -->
+        <TextView
+            android:id="@+id/tvInfoWater"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="💧 Water"
+            android:textSize="12sp"
+            android:textColor="#1976D2"
+            android:layout_marginEnd="8dp"
+            android:background="#E3F2FD"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"/>
+
+        <!-- Shade -->
+        <TextView
+            android:id="@+id/tvInfoShade"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🌳 Shade"
+            android:textSize="12sp"
+            android:textColor="#388E3C"
+            android:layout_marginEnd="8dp"
+            android:background="#E8F5E9"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"/>
+
+        <!-- Fence -->
+        <TextView
+            android:id="@+id/tvInfoFence"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🚧 Fenced"
+            android:textSize="12sp"
+            android:textColor="#E64A19"
+            android:background="#FBE9E7"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"/>
+
+    </LinearLayout>
+
+</LinearLayout>
