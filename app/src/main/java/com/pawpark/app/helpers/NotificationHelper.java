@@ -8,121 +8,347 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+
 import com.pawpark.app.R;
 import com.pawpark.app.activities.MainActivity;
+
 import java.util.Calendar;
 
+/**
+ * NotificationHelper manages reminder notifications for the PawPark app.
+ * It handles scheduling, canceling, and displaying notifications using AlarmManager.
+ * This class acts as a BroadcastReceiver to receive alarm triggers and display notifications.
+ */
 public class NotificationHelper extends BroadcastReceiver {
 
-    public static final String CHANNEL_ID = "pawpark_reminders";
+    // Logging
+    private static final String TAG = "NotificationHelper";
 
-    // מתודה חובה - נקראת כשהזמן של ה-Alarm הגיע
+    // Notification configuration
+    public static final String CHANNEL_ID = "pawpark_reminders";
+    private static final String CHANNEL_NAME = "Walk Reminders";
+    private static final String CHANNEL_DESCRIPTION = "Notifications for dog walk reminders";
+
+    // Intent extras
+    private static final String EXTRA_MESSAGE = "message";
+    private static final String EXTRA_REMINDER_ID = "reminder_id";
+
+    // Notification configuration
+    private static final String NOTIFICATION_TITLE = "PawPark Walk Reminder";
+    private static final int DEFAULT_NOTIFICATION_ID = 1000;
+
+    // Time constants
+    private static final int MINUTES_PER_HOUR = 60;
+
+    /**
+     * Called when the alarm is triggered.
+     * Displays the reminder notification to the user.
+     *
+     * @param context The context in which the receiver is running
+     * @param intent  The intent containing the notification message
+     */
     @Override
     public void onReceive(Context context, Intent intent) {
-        String message = intent.getStringExtra("message");
-        showNotification(context, message);
+        if (context == null || intent == null) {
+            Log.e(TAG, "Received null context or intent");
+            return;
+        }
+
+        String message = intent.getStringExtra(EXTRA_MESSAGE);
+        int reminderId = intent.getIntExtra(EXTRA_REMINDER_ID, DEFAULT_NOTIFICATION_ID);
+
+        if (message == null || message.isEmpty()) {
+            Log.w(TAG, "Received empty message for reminder");
+            message = "Time for a walk!";
+        }
+
+        Log.d(TAG, "Alarm triggered for reminder ID: " + reminderId);
+        displayNotification(context, message, reminderId);
     }
 
-    // פונקציה לקביעת תזכורת חדשה
-    public static void setReminder(Context context, int hour, int minute, String message) {
+    /**
+     * Schedules a reminder notification at the specified time.
+     * If the time has already passed today, the reminder is scheduled for tomorrow.
+     *
+     * @param context The application context
+     * @param hour    The hour (0-23) when the reminder should trigger
+     * @param minute  The minute (0-59) when the reminder should trigger
+     * @param message The message to display in the notification
+     * @return true if the reminder was scheduled successfully, false otherwise
+     */
+    public static boolean scheduleReminder(@NonNull Context context, int hour, int minute,
+                                           @NonNull String message) {
+        // Validate input
+        if (!isValidTime(hour, minute)) {
+            Log.e(TAG, "Invalid time provided: " + hour + ":" + minute);
+            return false;
+        }
+
+        if (message.isEmpty()) {
+            Log.e(TAG, "Empty message provided");
+            return false;
+        }
+
+        // Get AlarmManager
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarmManager == null) return;
+        if (alarmManager == null) {
+            Log.e(TAG, "AlarmManager is null");
+            return false;
+        }
 
-        // יצירת מזהה ייחודי מבוסס זמן כדי שנוכל לבטל את ההתראה הספציפית הזו בעתיד
-        int reminderId = hour * 60 + minute;
+        // Generate unique reminder ID
+        int reminderId = generateReminderId(hour, minute);
 
-        Intent intent = new Intent(context, NotificationHelper.class);
-        intent.putExtra("message", message);
+        // Create the PendingIntent
+        PendingIntent pendingIntent = createReminderPendingIntent(context, reminderId, message);
+        if (pendingIntent == null) {
+            Log.e(TAG, "Failed to create PendingIntent");
+            return false;
+        }
 
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                context,
-                reminderId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        // Calculate the target time
+        long triggerTimeMillis = calculateTriggerTime(hour, minute);
 
+        // Schedule the alarm
+        return scheduleAlarm(alarmManager, triggerTimeMillis, pendingIntent, reminderId);
+    }
+
+    /**
+     * Cancels a previously scheduled reminder.
+     *
+     * @param context  The application context
+     * @param hour     The hour of the reminder to cancel
+     * @param minute   The minute of the reminder to cancel
+     * @return true if the reminder was canceled successfully, false otherwise
+     */
+    public static boolean cancelReminder(@NonNull Context context, int hour, int minute) {
+        int reminderId = generateReminderId(hour, minute);
+        return cancelReminderById(context, reminderId);
+    }
+
+    /**
+     * Cancels a reminder by its ID.
+     *
+     * @param context    The application context
+     * @param reminderId The unique ID of the reminder to cancel
+     * @return true if the reminder was canceled successfully, false otherwise
+     */
+    public static boolean cancelReminderById(@NonNull Context context, int reminderId) {
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) {
+            Log.e(TAG, "AlarmManager is null");
+            return false;
+        }
+
+        PendingIntent pendingIntent = createReminderPendingIntent(context, reminderId, "");
+        if (pendingIntent == null) {
+            Log.e(TAG, "Failed to create PendingIntent for cancellation");
+            return false;
+        }
+
+        try {
+            alarmManager.cancel(pendingIntent);
+            pendingIntent.cancel();
+            Log.d(TAG, "Reminder " + reminderId + " canceled successfully");
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to cancel reminder " + reminderId, e);
+            return false;
+        }
+    }
+
+    /**
+     * Creates the notification channel required for Android O and above.
+     * This method should be called once when the app starts.
+     *
+     * @param context The application context
+     */
+    public static void createNotificationChannel(@NonNull Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager notificationManager =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+            if (notificationManager == null) {
+                Log.e(TAG, "NotificationManager is null");
+                return;
+            }
+
+            // Check if channel already exists
+            NotificationChannel existingChannel = notificationManager.getNotificationChannel(CHANNEL_ID);
+            if (existingChannel != null) {
+                return;
+            }
+
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID,
+                    CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_HIGH
+            );
+
+            channel.setDescription(CHANNEL_DESCRIPTION);
+            channel.enableVibration(true);
+            channel.enableLights(true);
+
+            notificationManager.createNotificationChannel(channel);
+            Log.d(TAG, "Notification channel created");
+        }
+    }
+
+    /**
+     * Validates the provided hour and minute values.
+     *
+     * @param hour   The hour (0-23)
+     * @param minute The minute (0-59)
+     * @return true if the time is valid, false otherwise
+     */
+    private static boolean isValidTime(int hour, int minute) {
+        return hour >= 0 && hour < 24 && minute >= 0 && minute < 60;
+    }
+
+    /**
+     * Generates a unique reminder ID based on hour and minute.
+     *
+     * @param hour   The hour
+     * @param minute The minute
+     * @return A unique reminder ID
+     */
+    private static int generateReminderId(int hour, int minute) {
+        return hour * MINUTES_PER_HOUR + minute;
+    }
+
+    /**
+     * Creates a PendingIntent for the reminder.
+     *
+     * @param context    The application context
+     * @param reminderId The unique reminder ID
+     * @param message    The notification message
+     * @return The PendingIntent, or null if creation failed
+     */
+    @Nullable
+    private static PendingIntent createReminderPendingIntent(@NonNull Context context,
+                                                             int reminderId,
+                                                             @NonNull String message) {
+        try {
+            Intent intent = new Intent(context, NotificationHelper.class);
+            intent.putExtra(EXTRA_MESSAGE, message);
+            intent.putExtra(EXTRA_REMINDER_ID, reminderId);
+
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+
+            return PendingIntent.getBroadcast(context, reminderId, intent, flags);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to create PendingIntent", e);
+            return null;
+        }
+    }
+
+    /**
+     * Calculates the trigger time in milliseconds for the reminder.
+     *
+     * @param hour   The target hour
+     * @param minute The target minute
+     * @return The trigger time in milliseconds since epoch
+     */
+    private static long calculateTriggerTime(int hour, int minute) {
         Calendar calendar = Calendar.getInstance();
         calendar.set(Calendar.HOUR_OF_DAY, hour);
         calendar.set(Calendar.MINUTE, minute);
         calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
 
-        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
+        long triggerTime = calendar.getTimeInMillis();
+        long currentTime = System.currentTimeMillis();
+
+        if (triggerTime <= currentTime) {
             calendar.add(Calendar.DAY_OF_MONTH, 1);
+            triggerTime = calendar.getTimeInMillis();
         }
 
-        // טיפול בהרשאות להתראות מדויקות (Android 12+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) {
-                try {
+        return triggerTime;
+    }
+
+    /**
+     * Schedules an alarm using AlarmManager.
+     *
+     * @param alarmManager  The AlarmManager instance
+     * @param triggerTime   The time when the alarm should trigger
+     * @param pendingIntent The PendingIntent to trigger
+     * @param reminderId    The reminder ID for logging
+     * @return true if scheduled successfully, false otherwise
+     */
+    private static boolean scheduleAlarm(@NonNull AlarmManager alarmManager,
+                                         long triggerTime,
+                                         @NonNull PendingIntent pendingIntent,
+                                         int reminderId) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            calendar.getTimeInMillis(),
-                            pendingIntent
-                    );
-                } catch (SecurityException e) {
-                    // הגנה במקרה של שינוי הרשאות פתאומי
+                            AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
+                } else {
                     alarmManager.setAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            calendar.getTimeInMillis(),
-                            pendingIntent
-                    );
+                            AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
                 }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
             } else {
-                // אם אין הרשאה לזמן מדויק, נשתמש ב-setAndAllowWhileIdle (פחות מדויק אך לא קורס)
-                alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        calendar.getTimeInMillis(),
-                        pendingIntent
-                );
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
             }
-        } else {
-            // גרסאות ישנות יותר (Android 6.0 ומעלה)
-            alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    calendar.getTimeInMillis(),
-                    pendingIntent
-            );
+            Log.d(TAG, "Alarm scheduled for reminder " + reminderId);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to schedule alarm", e);
+            return false;
         }
     }
 
-    // פונקציה לביטול תזכורת קיימת
-    public static void cancelReminder(Context context, int reminderId) {
-        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(context, NotificationHelper.class);
+    /**
+     * Displays a notification to the user.
+     *
+     * @param context        The application context
+     * @param message        The message to display
+     * @param notificationId The unique notification ID
+     */
+    private void displayNotification(@NonNull Context context, @NonNull String message,
+                                     int notificationId) {
+        NotificationManager notificationManager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                context,
-                reminderId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        if (alarmManager != null) {
-            alarmManager.cancel(pendingIntent);
+        if (notificationManager == null) {
+            Log.e(TAG, "NotificationManager is null");
+            return;
         }
-    }
 
-    // יצירת ההתראה ויזואלית בראש המסך
-    private void showNotification(Context context, String message) {
-        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-
-        NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Walk Reminders", NotificationManager.IMPORTANCE_HIGH);
-        notificationManager.createNotificationChannel(channel);
+        createNotificationChannel(context);
 
         Intent intent = new Intent(context, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
         PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+                context, notificationId, intent, PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher_round)
-                .setContentTitle("PawPark Walk Reminder")
+                .setContentTitle(NOTIFICATION_TITLE)
                 .setContentText(message)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
-                .setPriority(NotificationCompat.PRIORITY_HIGH);
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
 
-        notificationManager.notify(1, builder.build());
+        try {
+            notificationManager.notify(notificationId, builder.build());
+            Log.d(TAG, "Notification displayed successfully");
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to display notification", e);
+        }
     }
 }

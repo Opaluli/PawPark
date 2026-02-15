@@ -3,11 +3,12 @@ package com.pawpark.app.fragments;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log; // Import for Logs
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -29,19 +30,53 @@ import com.pawpark.app.models.Park;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * ProfileFragment displays user profile information and their added parks.
+ * Users can view, manage, and delete parks they've added to the system.
+ */
 public class ProfileFragment extends Fragment {
 
+    // Logging
     private static final String TAG = "ProfileFragment";
-    private FragmentProfileBinding binding;
-    private FirebaseAuth mAuth;
-    private ParkAdapter adapter;
 
-    // Hold a reference to the database instance to ensure consistent URL usage
-    private FirebaseDatabase mDatabaseInstance;
+    // Database configuration
+    private static final String FIREBASE_DATABASE_URL =
+            "https://pawpark-57386-default-rtdb.europe-west1.firebasedatabase.app";
+    private static final String DATABASE_PATH_ALL_PARKS = "AllParks";
+    private static final String DATABASE_PATH_USER_ACTIVITY = "UserActivity";
+    private static final String DATABASE_PATH_MY_ADDED_PARKS = "myAddedParks";
+    private static final String DATABASE_FIELD_CREATOR_ID = "creatorId";
+
+    // Messages
+    private static final String ERROR_LOAD_PARKS = "Failed to load parks";
+    private static final String ERROR_DELETE_PARK = "Failed to delete park";
+    private static final String ERROR_DELETE_USER_ACTIVITY = "Park deleted, but user activity cleanup failed";
+    private static final String SUCCESS_PARK_DELETED = "Park deleted successfully";
+    private static final String DIALOG_TITLE_DELETE = "Delete Park";
+    private static final String DIALOG_MESSAGE_DELETE = "Are you sure you want to delete '%s'?";
+    private static final String DIALOG_BUTTON_YES = "Yes";
+    private static final String DIALOG_BUTTON_NO = "No";
+    private static final String INFO_NO_PARKS = "You haven't added any parks yet";
+
+    // View binding
+    private FragmentProfileBinding binding;
+
+    // Firebase
+    private FirebaseAuth firebaseAuth;
+    private FirebaseDatabase firebaseDatabase;
+
+    // Data
+    private ParkAdapter parkAdapter;
+    private List<Park> userParksList;
+
+    // Listeners
+    private ValueEventListener parksListener;
+    private Query parksQuery;
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
         binding = FragmentProfileBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -50,129 +85,334 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        mAuth = FirebaseAuth.getInstance();
-
-        // --- CRITICAL: Initialize Database Instance HERE ---
-        // If you used a specific URL in AddParkActivity, use it here too!
-        // Example: mDatabaseInstance = FirebaseDatabase.getInstance("https://pawpark-57386-default-rtdb.europe-west1.firebasedatabase.app");
-        mDatabaseInstance = FirebaseDatabase.getInstance("https://pawpark-57386-default-rtdb.europe-west1.firebasedatabase.app");
-
-        FirebaseUser user = mAuth.getCurrentUser();
-
-        // 1. Setup User Info
-        if (user != null) {
-            binding.tvUserEmail.setText(user.getEmail());
-            // TODO: Fetch real user name from 'Users' node later
-        }
-
-        // 2. Setup RecyclerView
-        binding.rvMyParks.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapter = new ParkAdapter();
-        adapter.setEditable(true); // Enable delete button
-
-        adapter.setOnDeleteListener(park -> {
-            showDeleteDialog(park);
-        });
-
-        binding.rvMyParks.setAdapter(adapter);
-
-        // 3. Load My Parks
-        if (user != null) {
-            Log.d(TAG, "Loading parks for user: " + user.getUid());
-            loadMyParks(user.getUid());
-        } else {
-            Log.e(TAG, "User is null!");
-        }
-
-        // 4. Settings Button
-        binding.btnSettings.setOnClickListener(v -> {
-            mAuth.signOut();
-            startActivity(new Intent(getActivity(), LoginActivity.class));
-            requireActivity().finish();
-        });
+        initializeFirebase();
+        initializeUserParksList();
+        setupRecyclerView();
+        displayUserInfo();
+        loadUserParks();
+        setupClickListeners();
     }
 
-    private void loadMyParks(String userId) {
-        // Use the initialized instance
-        DatabaseReference parksRef = mDatabaseInstance.getReference("AllParks");
+    /**
+     * Initializes Firebase authentication and database instances.
+     */
+    private void initializeFirebase() {
+        firebaseAuth = FirebaseAuth.getInstance();
 
-        // Query: Select * from AllParks where creatorId == userId
-        Query myParksQuery = parksRef.orderByChild("creatorId").equalTo(userId);
+        try {
+            firebaseDatabase = FirebaseDatabase.getInstance(FIREBASE_DATABASE_URL);
+            Log.d(TAG, "Firebase database initialized successfully");
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to initialize Firebase database", e);
+        }
+    }
 
-        myParksQuery.addValueEventListener(new ValueEventListener() {
+    /**
+     * Initializes the user parks list.
+     */
+    private void initializeUserParksList() {
+        userParksList = new ArrayList<>();
+    }
+
+    /**
+     * Sets up the RecyclerView with adapter and layout manager.
+     */
+    private void setupRecyclerView() {
+        parkAdapter = new ParkAdapter();
+        parkAdapter.setEditable(true); // Enable delete functionality
+        parkAdapter.setOnDeleteListener(this::showDeleteConfirmationDialog);
+
+        binding.rvMyParks.setLayoutManager(new LinearLayoutManager(getContext()));
+        binding.rvMyParks.setAdapter(parkAdapter);
+    }
+
+    /**
+     * Displays the current user's information.
+     */
+    private void displayUserInfo() {
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
+
+        if (currentUser != null) {
+            String email = currentUser.getEmail();
+            binding.tvUserEmail.setText(email != null ? email : "No email");
+
+            // TODO: Fetch and display real user name from Users node
+            Log.d(TAG, "Displaying info for user: " + currentUser.getUid());
+        } else {
+            Log.e(TAG, "No authenticated user found");
+            binding.tvUserEmail.setText("Not logged in");
+        }
+    }
+
+    /**
+     * Loads parks created by the current user.
+     */
+    private void loadUserParks() {
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
+
+        if (currentUser == null) {
+            Log.e(TAG, "Cannot load parks: user is null");
+            showEmptyState();
+            return;
+        }
+
+        String userId = currentUser.getUid();
+        Log.d(TAG, "Loading parks for user: " + userId);
+
+        setupParksQuery(userId);
+    }
+
+    /**
+     * Sets up the database query to fetch user's parks.
+     *
+     * @param userId The user's unique ID
+     */
+    private void setupParksQuery(@NonNull String userId) {
+        if (firebaseDatabase == null) {
+            Log.e(TAG, "Firebase database is null");
+            return;
+        }
+
+        DatabaseReference parksRef = firebaseDatabase.getReference(DATABASE_PATH_ALL_PARKS);
+
+        // Query parks where creatorId equals userId
+        parksQuery = parksRef.orderByChild(DATABASE_FIELD_CREATOR_ID).equalTo(userId);
+
+        parksListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Log.d(TAG, "Data received. Count: " + snapshot.getChildrenCount());
-
-                List<Park> myParks = new ArrayList<>();
-                for (DataSnapshot parkSnapshot : snapshot.getChildren()) {
-                    try {
-                        Park park = parkSnapshot.getValue(Park.class);
-                        if (park != null) {
-                            myParks.add(park);
-                            Log.d(TAG, "Found park: " + park.parkName);
-                        }
-                    } catch (Exception e) {
-                        Log.e(TAG, "Error parsing park: " + e.getMessage());
-                    }
-                }
-
-                adapter.setParks(myParks);
-
-                if (myParks.isEmpty()) {
-                    // Optional: You can make a TextView visible here saying "No parks added yet"
-                    Log.d(TAG, "No parks found for this user.");
-                }
+                handleParksDataChange(snapshot);
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Log.e(TAG, "Database error: " + error.getMessage());
-                Toast.makeText(getContext(), "Error loading parks", Toast.LENGTH_SHORT).show();
+                handleParksDataError(error);
             }
-        });
+        };
+
+        parksQuery.addValueEventListener(parksListener);
     }
 
-    private void showDeleteDialog(Park park) {
+    /**
+     * Handles parks data changes from Firebase.
+     *
+     * @param snapshot The data snapshot containing parks
+     */
+    private void handleParksDataChange(@NonNull DataSnapshot snapshot) {
+        if (getActivity() == null || getActivity().isFinishing()) {
+            return;
+        }
+
+        Log.d(TAG, "Received data. Park count: " + snapshot.getChildrenCount());
+
+        userParksList.clear();
+
+        for (DataSnapshot parkSnapshot : snapshot.getChildren()) {
+            try {
+                Park park = parkSnapshot.getValue(Park.class);
+                if (park != null) {
+                    userParksList.add(park);
+                    Log.d(TAG, "Loaded park: " + park.parkName);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error parsing park: " + parkSnapshot.getKey(), e);
+            }
+        }
+
+        updateUI();
+    }
+
+    /**
+     * Updates the UI based on the loaded parks data.
+     */
+    private void updateUI() {
+        parkAdapter.setParks(userParksList);
+
+        if (userParksList.isEmpty()) {
+            showEmptyState();
+        } else {
+            hideEmptyState();
+        }
+    }
+
+    /**
+     * Shows empty state when user has no parks.
+     */
+    private void showEmptyState() {
+        // TODO: Show empty state view if you have one in your layout
+        Log.d(TAG, INFO_NO_PARKS);
+    }
+
+    /**
+     * Hides empty state view.
+     */
+    private void hideEmptyState() {
+        // TODO: Hide empty state view if you have one in your layout
+    }
+
+    /**
+     * Handles parks data loading errors.
+     *
+     * @param error The database error
+     */
+    private void handleParksDataError(@NonNull DatabaseError error) {
+        Log.e(TAG, "Database error: " + error.getMessage());
+        showToast(ERROR_LOAD_PARKS);
+    }
+
+    /**
+     * Sets up click listeners for UI elements.
+     */
+    private void setupClickListeners() {
+        binding.btnSettings.setOnClickListener(v -> handleLogout());
+    }
+
+    /**
+     * Handles user logout.
+     */
+    private void handleLogout() {
+        firebaseAuth.signOut();
+        navigateToLogin();
+    }
+
+    /**
+     * Navigates to the login screen and closes current activity.
+     */
+    private void navigateToLogin() {
+        Intent intent = new Intent(getActivity(), LoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+
+        if (getActivity() != null) {
+            getActivity().finish();
+        }
+    }
+
+    /**
+     * Shows a confirmation dialog before deleting a park.
+     *
+     * @param park The park to delete
+     */
+    private void showDeleteConfirmationDialog(@NonNull Park park) {
+        if (getContext() == null) {
+            return;
+        }
+
+        String message = String.format(DIALOG_MESSAGE_DELETE, park.parkName);
+
         new AlertDialog.Builder(getContext())
-                .setTitle("Delete Park")
-                .setMessage("Are you sure you want to delete '" + park.parkName + "'?")
-                .setPositiveButton("Yes", (dialog, which) -> {
-                    deletePark(park);
-                })
-                .setNegativeButton("No", null)
+                .setTitle(DIALOG_TITLE_DELETE)
+                .setMessage(message)
+                .setPositiveButton(DIALOG_BUTTON_YES, (dialog, which) -> deletePark(park))
+                .setNegativeButton(DIALOG_BUTTON_NO, null)
                 .show();
     }
 
-    private void deletePark(Park park) {
-        if (park.id == null) return;
+    /**
+     * Deletes a park from Firebase database.
+     * Removes the park from both AllParks and UserActivity nodes.
+     *
+     * @param park The park to delete
+     */
+    private void deletePark(@NonNull Park park) {
+        if (park.id == null || park.id.isEmpty()) {
+            Log.e(TAG, "Cannot delete park: invalid ID");
+            showToast(ERROR_DELETE_PARK);
+            return;
+        }
 
-        Log.d(TAG, "Attempting to delete park: " + park.id);
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
+        if (currentUser == null) {
+            Log.e(TAG, "Cannot delete park: user not authenticated");
+            showToast(ERROR_DELETE_PARK);
+            return;
+        }
 
-        // Use the same database instance that was initialized with the correct URL
-        DatabaseReference db = mDatabaseInstance.getReference();
-        String userId = mAuth.getCurrentUser().getUid();
+        String userId = currentUser.getUid();
+        Log.d(TAG, "Deleting park: " + park.id);
 
-        // 1. Delete from AllParks FIRST
-        db.child("AllParks").child(park.id).removeValue()
+        deleteFromAllParks(park, userId);
+    }
+
+    /**
+     * Deletes the park from the AllParks node.
+     *
+     * @param park   The park to delete
+     * @param userId The user's ID
+     */
+    private void deleteFromAllParks(@NonNull Park park, @NonNull String userId) {
+        if (firebaseDatabase == null) {
+            Log.e(TAG, "Firebase database is null");
+            showToast(ERROR_DELETE_PARK);
+            return;
+        }
+
+        DatabaseReference parkRef = firebaseDatabase.getReference(DATABASE_PATH_ALL_PARKS)
+                .child(park.id);
+
+        parkRef.removeValue()
                 .addOnSuccessListener(aVoid -> {
-                    Log.d(TAG, "Successfully deleted from AllParks");
-
-                    // 2. If successful, delete from UserActivity
-                    db.child("UserActivity").child(userId).child("myAddedParks").child(park.id).removeValue()
-                            .addOnSuccessListener(aVoid1 -> {
-                                Log.d(TAG, "Successfully deleted from UserActivity");
-                                Toast.makeText(getContext(), "Park deleted successfully", Toast.LENGTH_SHORT).show();
-                            })
-                            .addOnFailureListener(e -> {
-                                Log.e(TAG, "Failed to remove from user list: " + e.getMessage());
-                                // Park is gone from main list, so it's technically deleted, but user list is dirty.
-                                Toast.makeText(getContext(), "Park deleted with warning: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                            });
+                    Log.d(TAG, "Successfully deleted park from AllParks");
+                    deleteFromUserActivity(park.id, userId);
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Failed to delete from AllParks: " + e.getMessage());
-                    Toast.makeText(getContext(), "Error deleting park: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Log.e(TAG, "Failed to delete park from AllParks", e);
+                    showToast(ERROR_DELETE_PARK);
                 });
+    }
+
+    /**
+     * Deletes the park reference from the UserActivity node.
+     *
+     * @param parkId The park ID
+     * @param userId The user's ID
+     */
+    private void deleteFromUserActivity(@NonNull String parkId, @NonNull String userId) {
+        if (firebaseDatabase == null) {
+            showToast(SUCCESS_PARK_DELETED); // Park is deleted from main list
+            return;
+        }
+
+        DatabaseReference userActivityRef = firebaseDatabase.getReference(DATABASE_PATH_USER_ACTIVITY)
+                .child(userId)
+                .child(DATABASE_PATH_MY_ADDED_PARKS)
+                .child(parkId);
+
+        userActivityRef.removeValue()
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "Successfully deleted park from UserActivity");
+                    showToast(SUCCESS_PARK_DELETED);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Failed to delete park from UserActivity", e);
+                    showToast(ERROR_DELETE_USER_ACTIVITY);
+                });
+    }
+
+    /**
+     * Displays a toast message to the user.
+     *
+     * @param message The message to display
+     */
+    private void showToast(@NonNull String message) {
+        if (getContext() != null) {
+            Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+
+        // Remove Firebase listener to prevent memory leaks
+        if (parksQuery != null && parksListener != null) {
+            parksQuery.removeEventListener(parksListener);
+            Log.d(TAG, "Removed parks listener");
+        }
+
+        // Clean up references
+        userParksList = null;
+        parkAdapter = null;
+        binding = null;
     }
 }

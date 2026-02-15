@@ -7,16 +7,17 @@
     android:padding="16dp"
     android:background="#F5F5F5">
 
+    <!-- Screen Title -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ניהול תזכורות טיול"
+        android:text="Manage Walk Reminders"
         android:textSize="24sp"
         android:textStyle="bold"
         android:layout_gravity="center"
         android:layout_marginBottom="16dp"/>
 
-    <!-- אזור הגדרת תזכורת חדשה -->
+    <!-- New Reminder Setup Area -->
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -41,7 +42,7 @@
                 android:id="@+id/etNote"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="מה להזכיר לך? (למשל: טיול ערב)"
+                android:hint="Reminder note (e.g. Evening walk)"
                 android:inputType="text"
                 android:layout_marginTop="8dp"/>
 
@@ -49,19 +50,20 @@
                 android:id="@+id/btnSaveReminder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="הוסף תזכורת"
+                android:text="Add Reminder"
                 android:layout_marginTop="8dp"/>
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
+    <!-- Active Reminders List Section -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="תזכורות פעילות:"
+        android:text="Active Reminders:"
         android:textStyle="bold"
         android:layout_marginBottom="8dp"/>
 
-    <!-- רשימת התזכורות -->
+    <!-- The List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvReminders"
         android:layout_width="match_parent"
