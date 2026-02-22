@@ -17,8 +17,22 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        manifestPlaceholders["MAPS_API_KEY"] = findProperty("MAPS_API_KEY") as String? ?: ""
+
+        manifestPlaceholders["MAPS_API_KEY"] =
+            project.findProperty("MAPS_API_KEY") as String? ?: ""
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 1. Retrieve the API key from gradle properties (fallback to empty string if not found)
+        val geminiKey = project.findProperty("GEMINI_API_KEY") as String? ?: ""
+
+// 2. Inject the API key into BuildConfig inside the defaultConfig block
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+
+// 3. Enable BuildConfig generation inside the buildFeatures block
+        buildFeatures {
+            buildConfig = true
+        }
     }
 
     buildTypes {

@@ -22,6 +22,8 @@
     <!-- Wake lock to ensure notifications trigger even in Doze mode -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- ========================================== -->
     <!-- Application -->
     <!-- ========================================== -->
@@ -109,6 +111,7 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
+
 
     </application>
 
