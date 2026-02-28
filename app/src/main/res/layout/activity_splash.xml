@@ -33,7 +33,7 @@
         android:layout_marginHorizontal="32dp"
         android:layout_marginTop="32dp"
         android:gravity="center"
-        android:text="הבינה המלאכותית מכינה לך טיפ..."
+        android:text="Fetching your AI daily dog tip..."
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textStyle="italic"
         android:textColor="?attr/colorOnPrimaryContainer"
