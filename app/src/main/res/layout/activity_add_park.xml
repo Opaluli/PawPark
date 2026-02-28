@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
     android:fillViewport="true">
 
     <LinearLayout
@@ -15,11 +16,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Add New Park"
-            android:textSize="28sp"
-            android:textStyle="bold"
+            android:textAppearance="?attr/textAppearanceHeadlineMedium"
+            android:textColor="?attr/colorOnSurface"
             android:layout_marginBottom="24dp"/>
 
-        <!-- Park Name -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -32,7 +32,6 @@
                 android:inputType="textCapWords" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Address & Location Picker -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -53,15 +52,14 @@
                     android:inputType="textPostalAddress" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Location Picker Button -->
             <ImageButton
                 android:id="@+id/btnPickLocation"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_dialog_map"
-                app:tint="@color/design_default_color_primary"
+                app:tint="?attr/colorPrimary"
                 android:contentDescription="Select location from map" />
         </LinearLayout>
 
@@ -70,42 +68,42 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="No specific location selected (will use GPS)"
-            android:textSize="12sp"
-            android:textColor="#757575"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginTop="4dp"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Amenities:"
-            android:textSize="18sp"
-            android:textStyle="bold"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorOnSurface"
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"/>
 
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/cbWater"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Water Fountain" />
 
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/cbShade"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Shaded Area" />
 
-        <CheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/cbFence"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Fully Fenced" />
 
-        <!-- Save Button -->
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSavePark"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="Save Park"
             android:layout_marginTop="32dp"/>
 

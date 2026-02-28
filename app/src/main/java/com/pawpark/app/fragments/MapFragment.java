@@ -28,6 +28,7 @@ import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MapColorScheme;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.gms.tasks.CancellationTokenSource;
@@ -40,6 +41,7 @@ import com.pawpark.app.R;
 import com.pawpark.app.activities.AddParkActivity;
 import com.pawpark.app.databinding.FragmentMapBinding;
 import com.pawpark.app.models.Park;
+
 
 /**
  * MapFragment displays dog parks on an interactive Google Map.
@@ -202,6 +204,9 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
      */
     private void configureMap() {
         if (!isMapReady) return;
+
+        // Enable automatic dark mode adaptation
+        googleMap.setMapColorScheme(MapColorScheme.FOLLOW_SYSTEM);
 
         // Set padding to avoid overlap with bottom navigation
         googleMap.setPadding(0, 0, 0, MAP_BOTTOM_PADDING);

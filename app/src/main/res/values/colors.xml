@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="md_theme_light_primary">#2E6B27</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#AFFF9E</color>
+    <color name="md_theme_light_onPrimaryContainer">#002200</color>
+
+    <color name="md_theme_dark_primary">#94D685</color>
+    <color name="md_theme_dark_onPrimary">#003A00</color>
+    <color name="md_theme_dark_primaryContainer">#145211</color>
+    <color name="md_theme_dark_onPrimaryContainer">#AFFF9E</color>
+
+    <color name="md_theme_light_surface">#FDFDF5</color>
+    <color name="md_theme_light_onSurface">#1A1C18</color>
+    <color name="md_theme_light_surfaceVariant">#DFE4D7</color>
+    <color name="md_theme_light_onSurfaceVariant">#43483E</color>
+
+    <color name="md_theme_dark_surface">#1A1C18</color>
+    <color name="md_theme_dark_onSurface">#E3E3DC</color>
+    <color name="md_theme_dark_surfaceVariant">#43483E</color>
+    <color name="md_theme_dark_onSurfaceVariant">#C3C8BB</color>
+
+    <color name="md_theme_light_error">#BA1A1A</color>
+    <color name="md_theme_dark_error">#FFB4AB</color>
 </resources>

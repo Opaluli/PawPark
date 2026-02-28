@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TextAppearance.PawPark.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge"/>
+    <style name="TextAppearance.PawPark.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.PawPark.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.PawPark.BodyLarge" parent="TextAppearance.Material3.BodyLarge"/>
+    <style name="TextAppearance.PawPark.LabelLarge" parent="TextAppearance.Material3.LabelLarge"/>
+</resources>

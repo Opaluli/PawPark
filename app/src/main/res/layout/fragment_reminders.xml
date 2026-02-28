@@ -5,31 +5,25 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp"
-    android:background="#F5F5F5">
+    android:background="?attr/colorSurface"> <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Manage Walk Reminders"
+    android:textAppearance="?attr/textAppearanceHeadlineMedium" android:textColor="?attr/colorOnSurface"
+    android:layout_gravity="center"
+    android:layout_marginBottom="24dp"/>
 
-    <!-- Screen Title -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Manage Walk Reminders"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_gravity="center"
-        android:layout_marginBottom="16dp"/>
-
-    <!-- New Reminder Setup Area -->
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
+        style="?attr/materialCardViewElevatedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="4dp"
-        android:layout_marginBottom="16dp">
+        android:layout_marginBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="16dp">
 
             <TimePicker
                 android:id="@+id/timePicker"
@@ -38,36 +32,39 @@
                 android:timePickerMode="spinner"
                 android:layout_gravity="center"/>
 
-            <EditText
-                android:id="@+id/etNote"
+            <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Reminder note (e.g. Evening walk)"
-                android:inputType="text"
-                android:layout_marginTop="8dp"/>
+                android:layout_marginTop="16dp"
+                android:hint="Reminder note (e.g. Evening walk)">
 
-            <Button
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapSentences" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveReminder"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Add Reminder"
-                android:layout_marginTop="8dp"/>
+                android:layout_height="56dp" android:text="Add Reminder"
+                android:layout_marginTop="16dp"/>
         </LinearLayout>
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
-    <!-- Active Reminders List Section -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Active Reminders:"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp"/>
+        android:text="Active Reminders"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" android:layout_marginBottom="8dp"/>
 
-    <!-- The List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvReminders"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"/>
+        android:layout_weight="1"
+        android:clipToPadding="false"/>
 
 </LinearLayout>
