@@ -1,5 +1,6 @@
 package com.pawpark.app.fragments;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -22,10 +23,10 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
-import com.pawpark.app.activities.LoginActivity;
 import com.pawpark.app.adapters.ParkAdapter;
 import com.pawpark.app.databinding.FragmentProfileBinding;
 import com.pawpark.app.models.Park;
+import com.pawpark.app.activities.SettingsActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -127,20 +128,52 @@ public class ProfileFragment extends Fragment {
     }
 
     /**
-     * Displays the current user's information.
+     * Displays the current user's information from the Database.
      */
+    @SuppressLint("SetTextI18n")
     private void displayUserInfo() {
+        // וודא שהשתמשת בשם המשתנה הנכון (mAuth או firebaseAuth)
         FirebaseUser currentUser = firebaseAuth.getCurrentUser();
 
         if (currentUser != null) {
+            // 1. הצגת המייל בשדה המיועד לו בלבד
             String email = currentUser.getEmail();
-            binding.tvUserEmail.setText(email != null ? email : "No email");
+            binding.tvUserName.setText(email != null ? email : "No email");
 
-            // TODO: Fetch and display real user name from Users node
-            Log.d(TAG, "Displaying info for user: " + currentUser.getUid());
+            // 2. הצגת הודעת טעינה זמנית בשדה השם (כדי שלא יראו מייל בטעות)
+            binding.tvUserName.setText("טוען...");
+
+            // 3. משיכת שם המשתמש מה-Realtime Database
+            DatabaseReference userRef = FirebaseDatabase.getInstance("https://pawpark-57386-default-rtdb.europe-west1.firebasedatabase.app").getReference("Users").child(currentUser.getUid());
+
+            userRef.child("userName").addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    String name = snapshot.getValue(String.class);
+
+                    if (name != null && !name.isEmpty()) {
+                        // הצגת השם מה-DB
+                        binding.tvUserName.setText(name);
+                    }
+                    else if (currentUser.getDisplayName() != null && !currentUser.getDisplayName().isEmpty()) {
+                        // גיבוי מהפרופיל של Firebase Auth
+                        binding.tvUserName.setText(currentUser.getDisplayName());
+                    } else {
+                        binding.tvUserName.setText("משתמש");
+                    }
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    Log.e("ProfileFragment", "Error fetching name: " + error.getMessage());
+                    binding.tvUserName.setText("שגיאה בטעינה");
+                }
+            });
+
         } else {
-            Log.e(TAG, "No authenticated user found");
-            binding.tvUserEmail.setText("Not logged in");
+            // במידה ואין משתמש מחובר
+            binding.tvUserName.setText("אורח");
+            binding.tvUserName.setText("Not logged in");
         }
     }
 
@@ -264,28 +297,10 @@ public class ProfileFragment extends Fragment {
      * Sets up click listeners for UI elements.
      */
     private void setupClickListeners() {
-        binding.btnSettings.setOnClickListener(v -> handleLogout());
-    }
-
-    /**
-     * Handles user logout.
-     */
-    private void handleLogout() {
-        firebaseAuth.signOut();
-        navigateToLogin();
-    }
-
-    /**
-     * Navigates to the login screen and closes current activity.
-     */
-    private void navigateToLogin() {
-        Intent intent = new Intent(getActivity(), LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-
-        if (getActivity() != null) {
-            getActivity().finish();
-        }
+        binding.btnSettings.setOnClickListener(v -> {
+            // מעבר למסך ההגדרות החדש במקום להתנתק
+            startActivity(new Intent(getActivity(), SettingsActivity.class));
+        });
     }
 
     /**

@@ -41,11 +41,11 @@
         app:layout_constraintTop_toBottomOf="@id/tvHeader" />
 
     <TextView
-        android:id="@+id/tvUserEmail"
+        android:id="@+id/tvUserName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="user@email.com"
+        android:text="John Smith"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
@@ -63,7 +63,7 @@
         android:textColor="?attr/colorOnSurface"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvUserEmail" />
+        app:layout_constraintTop_toBottomOf="@id/tvUserName" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvMyParks"

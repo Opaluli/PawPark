@@ -66,6 +66,8 @@
                 android:value=".activities.AddParkActivity" />
         </activity>
 
+        <activity android:name=".activities.SettingsActivity" />
+
         <receiver
             android:name=".helpers.NotificationHelper"
             android:enabled="true"
