@@ -69,6 +69,41 @@ public class NotificationHelper extends BroadcastReceiver {
 
         Log.d(TAG, "Alarm triggered for reminder ID: " + reminderId);
         displayNotification(context, message, reminderId);
+
+        // Reschedule for the next day to make it a daily reminder
+        rescheduleForNextDay(context, intent, reminderId);
+    }
+
+    /**
+     * Reschedules the reminder for the same time on the next day.
+     *
+     * @param context    The application context
+     * @param intent     The original intent
+     * @param reminderId The reminder ID
+     */
+    private void rescheduleForNextDay(Context context, Intent intent, int reminderId) {
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) return;
+
+        // Calculate same time tomorrow
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.DAY_OF_MONTH, 1);
+
+        // Keep the original hour and minute (derived from reminderId)
+        int hour = reminderId / MINUTES_PER_HOUR;
+        int minute = reminderId % MINUTES_PER_HOUR;
+        calendar.set(Calendar.HOUR_OF_DAY, hour);
+        calendar.set(Calendar.MINUTE, minute);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+
+        long triggerTime = calendar.getTimeInMillis();
+
+        // Create new PendingIntent (reusing the same ID)
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                context, reminderId, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        scheduleAlarm(alarmManager, triggerTime, pendingIntent, reminderId);
     }
 
     /**
@@ -291,6 +326,7 @@ public class NotificationHelper extends BroadcastReceiver {
                     alarmManager.setExactAndAllowWhileIdle(
                             AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
                 } else {
+                    // Fallback for Android 14+ if user hasn't granted exact alarm permission
                     alarmManager.setAndAllowWhileIdle(
                             AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
                 }
@@ -300,7 +336,12 @@ public class NotificationHelper extends BroadcastReceiver {
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
             }
-            Log.d(TAG, "Alarm scheduled for reminder " + reminderId);
+            Log.d(TAG, "Alarm scheduled/rescheduled for reminder " + reminderId);
+            return true;
+        } catch (SecurityException se) {
+            Log.e(TAG, "SecurityException: Exact alarm permission not granted", se);
+            // Fallback to inexact
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent);
             return true;
         } catch (Exception e) {
             Log.e(TAG, "Failed to schedule alarm", e);
@@ -317,6 +358,15 @@ public class NotificationHelper extends BroadcastReceiver {
      */
     private void displayNotification(@NonNull Context context, @NonNull String message,
                                      int notificationId) {
+        // Check for notification permission on Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(context,
+                    android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "Cannot display notification: permission not granted");
+                return;
+            }
+        }
+
         NotificationManager notificationManager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 

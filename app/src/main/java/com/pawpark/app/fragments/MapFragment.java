@@ -42,6 +42,9 @@ import com.pawpark.app.activities.AddParkActivity;
 import com.pawpark.app.databinding.FragmentMapBinding;
 import com.pawpark.app.models.Park;
 
+import java.util.HashMap;
+import java.util.Map;
+
 
 /**
  * MapFragment displays dog parks on an interactive Google Map.
@@ -76,6 +79,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     // Map
     private GoogleMap googleMap;
     private boolean isMapReady = false;
+    private String pendingFocusParkId;
+    private LatLng pendingFocusLocation;
+    private boolean shouldMoveToUserLocation = false; // Default to false, will be true if no pending focus
+    private final Map<String, Marker> parkMarkers = new HashMap<>();
 
     // Location services
     private FusedLocationProviderClient fusedLocationClient;
@@ -170,7 +177,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
      */
     private void setupClickListeners() {
         binding.fabAddPark.setOnClickListener(v -> openAddParkActivity());
-        binding.fabMyLocation.setOnClickListener(v -> moveToCurrentLocation());
+        binding.fabMyLocation.setOnClickListener(v -> {
+            shouldMoveToUserLocation = true;
+            moveToCurrentLocation();
+        });
     }
 
     /**
@@ -195,8 +205,20 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         configureMap();
         setupInfoWindowAdapter();
+
+        // If we don't have a pending focus, we should move to user location on load
+        if (pendingFocusLocation == null) {
+            shouldMoveToUserLocation = true;
+        }
+
         handleLocationPermission();
         loadParksFromFirebase();
+
+        // Focus on pending location if set (e.g., from ParksListFragment)
+        if (pendingFocusLocation != null) {
+            googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(pendingFocusLocation, DEFAULT_ZOOM_LEVEL));
+            pendingFocusLocation = null;
+        }
     }
 
     /**
@@ -287,8 +309,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         try {
             googleMap.setMyLocationEnabled(true);
-            // Move to user's location on first load
-            moveToCurrentLocation();
+            // Move to user's location only if we should
+            if (shouldMoveToUserLocation) {
+                moveToCurrentLocation();
+            }
         } catch (SecurityException e) {
             Log.e(TAG, "Error enabling my location", e);
         }
@@ -341,8 +365,10 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         }
 
         if (location != null && isMapReady) {
-            LatLng userLocation = new LatLng(location.getLatitude(), location.getLongitude());
-            googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(userLocation, DEFAULT_ZOOM_LEVEL));
+            if (shouldMoveToUserLocation) {
+                LatLng userLocation = new LatLng(location.getLatitude(), location.getLongitude());
+                googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(userLocation, DEFAULT_ZOOM_LEVEL));
+            }
         } else {
             showToast(ERROR_LOCATION_UNAVAILABLE);
         }
@@ -398,6 +424,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         // Clear existing markers
         googleMap.clear();
+        parkMarkers.clear();
 
         int parkCount = 0;
 
@@ -415,6 +442,22 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         }
 
         Log.d(TAG, "Loaded " + parkCount + " parks");
+
+        // Show pending park if requested
+        if (pendingFocusParkId != null) {
+            showParkInfoWindow(pendingFocusParkId);
+            pendingFocusParkId = null;
+        }
+    }
+
+    /**
+     * Handles parks data loading errors.
+     *
+     * @param error The database error
+     */
+    private void handleParksDataError(@NonNull DatabaseError error) {
+        Log.e(TAG, "Database error: " + error.getMessage());
+        showToast(ERROR_LOAD_PARKS_FAILED);
     }
 
     /**
@@ -431,17 +474,63 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         if (marker != null) {
             marker.setTag(park);
+            if (park.id != null) {
+                parkMarkers.put(park.id, marker);
+            }
         }
     }
 
     /**
-     * Handles parks data loading errors.
+     * Shows the info window for a specific park.
      *
-     * @param error The database error
+     * @param parkId The ID of the park
      */
-    private void handleParksDataError(@NonNull DatabaseError error) {
-        Log.e(TAG, "Database error: " + error.getMessage());
-        showToast(ERROR_LOAD_PARKS_FAILED);
+    private void showParkInfoWindow(@NonNull String parkId) {
+        Marker marker = parkMarkers.get(parkId);
+        if (marker != null) {
+            marker.showInfoWindow();
+        }
+    }
+
+    /**
+     * Focuses the map on a specific location.
+     *
+     * @param lat Latitude
+     * @param lng Longitude
+     */
+    public void focusOnLocation(double lat, double lng) {
+        focusOnLocation(null, lat, lng);
+    }
+
+    /**
+     * Focuses the map on a specific park and shows its info window.
+     *
+     * @param park The park to focus on
+     */
+    public void focusOnPark(@NonNull Park park) {
+        focusOnLocation(park.id, park.latitude, park.longitude);
+    }
+
+    /**
+     * Focuses the map on a specific location and optionally a park.
+     */
+    private void focusOnLocation(@Nullable String parkId, double lat, double lng) {
+        shouldMoveToUserLocation = false;
+        LatLng location = new LatLng(lat, lng);
+
+        if (isMapReady && googleMap != null) {
+            googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(location, DEFAULT_ZOOM_LEVEL));
+            if (parkId != null) {
+                if (!parkMarkers.isEmpty()) {
+                    showParkInfoWindow(parkId);
+                } else {
+                    pendingFocusParkId = parkId;
+                }
+            }
+        } else {
+            pendingFocusLocation = location;
+            pendingFocusParkId = parkId;
+        }
     }
 
     /**

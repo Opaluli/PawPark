@@ -217,6 +217,26 @@ public class MainActivity extends AppCompatActivity {
         transaction.commitAllowingStateLoss();
     }
 
+    /**
+     * Navigates to the map fragment and focuses on a specific park location.
+     *
+     * @param park The park to focus on
+     */
+    public void showParkOnMap(@NonNull com.pawpark.app.models.Park park) {
+        // Switch to MapFragment
+        loadFragmentByTag(TAG_MAP_FRAGMENT);
+        updateBottomNavigationSelection(TAG_MAP_FRAGMENT);
+
+        // Ensure fragment is ready
+        getSupportFragmentManager().executePendingTransactions();
+
+        // Get the fragment and tell it to focus
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag(TAG_MAP_FRAGMENT);
+        if (fragment instanceof MapFragment) {
+            ((MapFragment) fragment).focusOnPark(park);
+        }
+    }
+
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);

@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.pawpark.app.BuildConfig;
 import com.pawpark.app.R;
 
+import java.util.Random;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -27,24 +28,31 @@ import java.util.concurrent.Executors;
  * {@code SplashActivity}
  *
  * <p>This activity serves as the splash screen for the PawPark app. It uses the official
- * Google Generative AI SDK (Gemini) to fetch a short tip about walking a dog in a park.
- * The tip is displayed briefly before navigating to the main activity.</p>
- *
- * <p>This implementation demonstrates how to use the Gemini SDK with asynchronous callbacks
- * and how to safely update the UI after a background operation.</p>
+ * Google Generative AI SDK (Gemini) to fetch a short tip about walking a dog in a park.</p>
  */
 public class SplashActivity extends AppCompatActivity {
 
     private static final String TAG = "SplashActivity";
     private TextView tvAiTip;
-    private static final String MODEL_NAME = "gemini-2.5-flash-lite";
+    private static final String MODEL_NAME = "gemini-2.5-flash-lite"; // Stable model recommendation
+    
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private boolean isNavigating = false;
 
-    /**
-     * Called when the activity is first created.
-     * Initializes the layout and triggers the Gemini model call.
-     *
-     * @param savedInstanceState the previously saved instance state (if any)
-     */
+    // Fallback tips for when AI is unavailable
+    private static final String[] FALLBACK_TIPS = {
+            "Remember to always bring waste bags and plenty of water!",
+            "Always keep your dog on a leash when required.",
+            "Watch your dog's body language for signs of stress.",
+            "Make sure your dog is up to date on vaccinations.",
+            "Avoid the park during the hottest parts of the day.",
+            "Respect other dogs' space and ask before approaching.",
+            "Check for ticks after every walk in the park.",
+            "Training treats help reinforce good behavior in public.",
+            "Keep an eye on the weather to avoid sudden storms.",
+            "Always verify that park gates are closed behind you."
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -56,40 +64,27 @@ public class SplashActivity extends AppCompatActivity {
         callGeminiOfficialSDK();
     }
 
-    /**
-     * Initializes and executes a text generation request using the official Google Gemini SDK.
-     *
-     * <p>This method runs the request asynchronously using a background executor to avoid
-     * performing network operations on the UI thread. The generated response is then handled
-     * via a callback.</p>
-     */
     private void callGeminiOfficialSDK() {
         try {
-            // 1. Initialize the model using the API key from BuildConfig
             GenerativeModel gm = new GenerativeModel(MODEL_NAME, BuildConfig.GEMINI_API_KEY);
             GenerativeModelFutures model = GenerativeModelFutures.from(gm);
 
-            // 2. Create the text prompt
             Content content = new Content.Builder()
                     .addText("Write one short tip of up to 10 words about walking a dog in a park.")
                     .build();
 
-            // 3. Execute on background thread (network calls are not allowed on the UI thread)
             Executor executor = Executors.newSingleThreadExecutor();
             ListenableFuture<GenerateContentResponse> response = model.generateContent(content);
 
-            // 4. Listen for the result asynchronously
             Futures.addCallback(response, new FutureCallback<GenerateContentResponse>() {
                 @Override
                 public void onSuccess(GenerateContentResponse result) {
-                    // Success: SDK automatically parses the JSON response
                     String tip = result.getText();
                     handleResult(tip != null ? tip.trim() : null);
                 }
 
                 @Override
                 public void onFailure(Throwable t) {
-                    // Failure: handle issues such as network errors or invalid API key
                     Log.e(TAG, "Gemini SDK Error: " + t.getMessage());
                     handleResult(null);
                 }
@@ -101,26 +96,33 @@ public class SplashActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Handles the result of the AI-generated response.
-     * Updates the UI with the retrieved tip or a default message, then transitions
-     * to the main activity after a short delay.
-     *
-     * @param tip the generated tip from Gemini; may be null if the request failed
-     */
     private void handleResult(String tip) {
-        new Handler(Looper.getMainLooper()).post(() -> {
+        mainHandler.post(() -> {
             if (tip != null && !tip.isEmpty()) {
                 tvAiTip.setText(tip);
             } else {
-                tvAiTip.setText("Remember to always bring waste bags and plenty of water!");
+                // Pick a random tip from our local list
+                String randomTip = FALLBACK_TIPS[new Random().nextInt(FALLBACK_TIPS.length)];
+                tvAiTip.setText(randomTip);
             }
 
             // Move to the main screen after a short delay
-            new Handler().postDelayed(() -> {
-                startActivity(new Intent(SplashActivity.this, MainActivity.class));
-                finish();
-            }, 3500);
+            mainHandler.postDelayed(this::navigateToMain, 3500);
         });
+    }
+
+    private void navigateToMain() {
+        if (!isFinishing() && !isNavigating) {
+            isNavigating = true;
+            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+            finish(); 
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Clear handler to prevent memory leaks or background navigation
+        mainHandler.removeCallbacksAndMessages(null);
     }
 }

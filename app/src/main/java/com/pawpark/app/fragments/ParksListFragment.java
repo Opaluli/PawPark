@@ -17,6 +17,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
+import com.pawpark.app.activities.MainActivity;
 import com.pawpark.app.adapters.ParkAdapter;
 import com.pawpark.app.databinding.FragmentParksListBinding;
 import com.pawpark.app.models.Park;
@@ -100,6 +101,13 @@ public class ParksListFragment extends Fragment {
     private void setupRecyclerView() {
         parkAdapter = new ParkAdapter();
         parkAdapter.setEditable(false); // Read-only mode for list view
+
+        // Handle park item clicks to navigate to map
+        parkAdapter.setOnItemClickListener(park -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).showParkOnMap(park);
+            }
+        });
 
         binding.rvParks.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.rvParks.setAdapter(parkAdapter);

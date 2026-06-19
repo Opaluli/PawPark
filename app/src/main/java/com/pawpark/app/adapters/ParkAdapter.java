@@ -17,11 +17,6 @@ import java.util.List;
 
 public class ParkAdapter extends RecyclerView.Adapter<ParkAdapter.ParkViewHolder> {
 
-    private static final String SEPARATOR_AMENITIES = " • ";
-    private static final String TEXT_WATER = "Water";
-    private static final String TEXT_SHADE = "Shade";
-    private static final String TEXT_FENCE = "Fence";
-    private static final String TEXT_NO_AMENITIES = "No amenities listed";
     private static final String TEXT_NO_ADDRESS = "No address";
 
     private final List<Park> parkList;
@@ -125,25 +120,13 @@ public class ParkAdapter extends RecyclerView.Adapter<ParkAdapter.ParkViewHolder
             String address = park.address != null && !park.address.isEmpty() ? park.address : TEXT_NO_ADDRESS;
             binding.tvParkAddress.setText(address);
 
-            binding.tvAmenities.setText(buildAmenitiesText(park));
+            // Update amenities badges
+            binding.tvParkWater.setVisibility(park.hasWater ? View.VISIBLE : View.GONE);
+            binding.tvParkShade.setVisibility(park.hasShade ? View.VISIBLE : View.GONE);
+            binding.tvParkFence.setVisibility(park.hasFence ? View.VISIBLE : View.GONE);
+
+
             binding.btnDelete.setVisibility(isEditable ? View.VISIBLE : View.GONE);
-        }
-
-        @NonNull
-        private String buildAmenitiesText(@NonNull Park park) {
-            List<String> amenities = new ArrayList<>();
-            if (park.hasWater) amenities.add(TEXT_WATER);
-            if (park.hasShade) amenities.add(TEXT_SHADE);
-            if (park.hasFence) amenities.add(TEXT_FENCE);
-
-            if (amenities.isEmpty()) return TEXT_NO_AMENITIES;
-
-            StringBuilder builder = new StringBuilder();
-            for (int i = 0; i < amenities.size(); i++) {
-                builder.append(amenities.get(i));
-                if (i < amenities.size() - 1) builder.append(SEPARATOR_AMENITIES);
-            }
-            return builder.toString();
         }
     }
 

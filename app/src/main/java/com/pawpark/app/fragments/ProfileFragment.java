@@ -23,6 +23,7 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
+import com.pawpark.app.activities.MainActivity;
 import com.pawpark.app.adapters.ParkAdapter;
 import com.pawpark.app.databinding.FragmentProfileBinding;
 import com.pawpark.app.models.Park;
@@ -122,6 +123,13 @@ public class ProfileFragment extends Fragment {
         parkAdapter = new ParkAdapter();
         parkAdapter.setEditable(true); // Enable delete functionality
         parkAdapter.setOnDeleteListener(this::showDeleteConfirmationDialog);
+
+        // Handle park item clicks to navigate to map
+        parkAdapter.setOnItemClickListener(park -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).showParkOnMap(park);
+            }
+        });
 
         binding.rvMyParks.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.rvMyParks.setAdapter(parkAdapter);
